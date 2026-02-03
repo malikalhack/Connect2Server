@@ -6,13 +6,15 @@
 # Note: Used Bash features that are available in Bash 5.3 and later.
 #
 # Important! This script uses with launcher.py to securely pass
-# sensitive data (username and password) via environment variables.
+# sensitive data (username and password) via stdin.
 #
 # Author: Anton Chernov
 # Date: Feb 3, 2026
 # License: MIT
 #
 # Version 1.0.0 - initial release
+# Version 1.1.0 - improved passing sensitive data to subprocess - now
+#                 using stdin instead of environment variables
 #
 
 # Constants
@@ -105,12 +107,15 @@ verification() {
 
 # Main function
 main() {
+    # Read sensitive data from environment variables
+    read -r SERVER_USER
+    read -r SERVER_PASS
+
+    # Local variables
     local cmd=
     local drive=
     local action=
     local target='/mnt/server'
-    local user="$SERVER_USER"
-    local passwd="$SERVER_PASS"
     local address='192.168.42.100'
     local OPTIND OPTARG opt
     while getopts 'u:t:d:l:hv' opt; do
@@ -133,8 +138,9 @@ main() {
     else
         case $drive in
             'd'|'e'|'g'|'h'|'i')
-            cmd="mount -t cifs //$address/$drive$ $target -o username=$user,password=$passwd"
             action="Mounting drive '$drive:' to '$target'"
+            cmd="mount -t cifs //$address/$drive$ $target \
+                -o username=$SERVER_USER,password=$SERVER_PASS"
             ;;
             *) failure "Invalid drive letter specified: '$drive'.";;
         esac

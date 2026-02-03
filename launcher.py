@@ -9,16 +9,18 @@
 # License: MIT
 #
 # Version 1.0.0 - initial release
+# Version 1.1.0 - added block/unblock fields based on drive selection,
+#                 improved passing sensitive data to subprocess - now
+#                 using stdin instead of environment variables
 #
 
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 import subprocess
-import os
 import re
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 def main():
     PADX = 10
@@ -29,6 +31,16 @@ def main():
     def select(event):
         selected_item = combo_box.get()
         drive_entry.config(text="Selected Item: " + selected_item)
+
+        if selected_item == "Unmount":
+            # Block fields
+            user_entry.config(state="disabled")
+            password_entry.config(state="disabled")
+        else:
+            # Allow fields
+            user_entry.config(state="normal")
+            password_entry.config(state="normal")
+
 
     def truncate_log(log):
         res_str = ""
@@ -54,8 +66,10 @@ def main():
 
             # Launch bash-script without drive parameter
             cmd = [
-                "sudo", "-E", "-S", f"{SCRIPT_PATH}/connect", "-l", LOG_PATH
+                "sudo", "-E", "-S", "{}/connect".format(SCRIPT_PATH),
+                "-l", LOG_PATH
             ]
+            input_data = f"{sudo_pass}\n".encode()
         else:
             if not sudo_pass or not user or not password:
                 messagebox.showwarning("Warning", "Please fill in all fields.")
@@ -65,23 +79,17 @@ def main():
             
             # Launch bash-script with drive parameter
             cmd = [
-                "sudo", "-E", "-S", "bash", "{}/connect".format(SCRIPT_PATH),
+                "sudo", "-E", "-S", "{}/connect".format(SCRIPT_PATH),
                 "-d", drive, "-l", LOG_PATH
             ]
-
-        # Set environment variables for user and password
-        env = os.environ.copy()
-        env['SERVER_USER'] = user
-        env['SERVER_PASS'] = password
+            input_data = f"{sudo_pass}\n{user}\n{password}\n".encode()
 
         try:
             proc = subprocess.Popen(
                 cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE, env=env
+                stderr=subprocess.PIPE
             )
-            stdout, stderr = proc.communicate(
-                input="{}\n".format(sudo_pass).encode()
-            )
+            stdout, stderr = proc.communicate(input=input_data)
 
             if proc.returncode == 0:
                 messagebox.showinfo("Success", "Script executed successfully!")
@@ -93,8 +101,7 @@ def main():
                     err_str = truncate_log(err_str)
 
                 messagebox.showerror(
-                    "Error", "Failed to execute script.\n{}"
-                    .format(err_str)
+                    "Error", "Failed to execute script.\n{}".format(err_str)
                 )
         except Exception as e:
             messagebox.showerror(
@@ -102,8 +109,6 @@ def main():
             )
         finally:
             # Clear sensitive data from memory
-            env.pop('SERVER_USER', None)
-            env.pop('SERVER_PASS', None)
             sudo_pass = None
             user = None
             password = None
@@ -113,13 +118,12 @@ def main():
     def show_usage():
         usage_window = tk.Toplevel(root)
         usage_window.title("Usage")
-        usage_window.geometry("400x270")
+        usage_window.geometry("430x215")
 
         text = tk.Text(usage_window, wrap=tk.WORD, padx=10, pady=10)
         text.pack(fill=tk.BOTH, expand=True)
 
         usage_text = """
-Usage:
 1. Enter your security password in the first field
 2. Enter the server username in the second field
 3. Enter the user password in the third field
@@ -135,24 +139,31 @@ using the provided credentials and then close.
     def show_about():
         about_window = tk.Toplevel(root)
         about_window.title("About")
-        about_window.geometry("350x270")
+        about_window.geometry("430x385")
 
         text = tk.Text(about_window, wrap=tk.WORD, padx=10, pady=10)
         text.pack(fill=tk.BOTH, expand=True)
 
         about_text = """
-Secure Launcher v1.0
+Secure Launcher v{}
 
-This application allows you to securely connect
-to remote servers using SSH protocol.
+This application provides a graphical interface
+for securely connecting to remote network drives.
 
-Features:
-- Secure password handling
-- Multiple drive selection
-- Simple and intuitive interface
+Main features:
+- Simple GUI built with Python and Tkinter
+- Secure handling of user and password input
+- Integration with system bash scripts
+- Support for mounting and unmounting drives
+- Logging of operations for troubleshooting
 
-© 2026 All rights reserved.
-        """
+Usage:
+Enter your credentials, select the desired drive,
+and the launcher will execute the connection script
+with elevated privileges in a safe way.
+
+© 2026 Anton Chernov. Licensed under MIT.
+        """.format(VERSION)
         text.insert(tk.END, about_text)
         text.config(state=tk.DISABLED)
 
