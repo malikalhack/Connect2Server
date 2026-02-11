@@ -12,13 +12,14 @@
 # Date: Feb 3, 2026
 # License: MIT
 #
-# Version 1.0.0 - initial release
-# Version 1.1.0 - improved passing sensitive data to subprocess - now
-#                 using stdin instead of environment variables
+# Version 1.0.0 - initial release.
+# Version 1.1.0 - improved passing sensitive data to subprocess
+#                 (replaced environment variables with stdin).
+# Version 1.2.0 - without change in functionality, but with code clean up.
 #
 
 # Constants
-VERSION="1.0.0"
+VERSION="1.2.0"
 GREEN="\033[0;32m"
 YELLOW="\033[1;33m"
 RED="\033[0;31m"
@@ -49,6 +50,7 @@ usage() {
 	EOF
 }
 
+# Function to get the current timestamp in a human-readable format
 get_timestamp() {
     printf '%(%Y-%m-%d %H:%M:%S)T' -1
 }
@@ -107,7 +109,7 @@ verification() {
 
 # Main function
 main() {
-    # Read sensitive data from environment variables
+    # Read sensitive data from stdin
     read -r SERVER_USER
     read -r SERVER_PASS
 
@@ -167,4 +169,5 @@ main() {
 
 }
 
+# Run the main function with all script arguments
 main "$@"

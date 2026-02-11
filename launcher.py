@@ -10,27 +10,39 @@
 #
 # Version 1.0.0 - initial release
 # Version 1.1.0 - added block/unblock fields based on drive selection,
-#                 improved passing sensitive data to subprocess - now
-#                 using stdin instead of environment variables
+#                 improved log parsing to show only relevant error messages,
+#                 improved passing sensitive data to subprocess (replaced 
+#                 environment variables with stdin), added Usage and About
+#                 dialogs.
+# Version 1.2.0 - replaced hardcoded script path with environment variable,
+#                 added minor changes to UI layout. 
 #
 
+import os
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 import subprocess
 import re
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+SELECT_STR = "Selected: "
+DEFAULT_DRIVE = "Drive G"
 
-def main():
-    PADX = 10
-    PADY = 2
+#------------------------------------------------------------------------------
+def main() -> None:
+    PADX = 10 # Padding for x-axis
+    PADY = 2  # Padding for y-axis
+    
+    # Path to log directory
     LOG_PATH='/var/log'
-    SCRIPT_PATH='/home/malik/03_Programs/Admin/Connect2Server/'
+    # Path to bash script (set via environment variable)
+    SCRIPT_PATH = (os.environ.get("ADMIN_SCRIPTS") or ".") + "/Connect2Server"
 
+#------------------------------------------------------------------------------
     def select(event):
         selected_item = combo_box.get()
-        drive_entry.config(text="Selected Item: " + selected_item)
+        drive_entry.config(text=SELECT_STR + selected_item)
 
         if selected_item == "Unmount":
             # Block fields
@@ -41,8 +53,8 @@ def main():
             user_entry.config(state="normal")
             password_entry.config(state="normal")
 
-
-    def truncate_log(log):
+#------------------------------------------------------------------------------
+    def truncate_log(log: str) -> str:
         res_str = ""
         lines = log.split('\n')
         for line in lines:
@@ -51,7 +63,8 @@ def main():
         # Return truncated string without trailing newline
         return res_str.rstrip('\n')
 
-    def run_script():
+#------------------------------------------------------------------------------
+    def run_script() -> None:
         sudo_pass = sudo_entry.get()
         user = user_entry.get()
         password = password_entry.get()
@@ -115,7 +128,8 @@ def main():
 
         root.quit()
 
-    def show_usage():
+#------------------------------------------------------------------------------
+    def show_usage() -> None:
         usage_window = tk.Toplevel(root)
         usage_window.title("Usage")
         usage_window.geometry("430x215")
@@ -136,7 +150,8 @@ using the provided credentials and then close.
         text.insert(tk.END, usage_text)
         text.config(state=tk.DISABLED)
 
-    def show_about():
+#------------------------------------------------------------------------------
+    def show_about() -> None:
         about_window = tk.Toplevel(root)
         about_window.title("About")
         about_window.geometry("430x385")
@@ -167,10 +182,12 @@ with elevated privileges in a safe way.
         text.insert(tk.END, about_text)
         text.config(state=tk.DISABLED)
 
-    root = tk.Tk()
-    root.title("Connect to Server")
-    root.geometry("250x270")
+#------------------------------------------------------------------------------
+    root = tk.Tk() # Object of the main application window
+    root.title("Connect to Server") # Set window title
+    root.geometry("250x270") # Set window size (width x height)
 
+    # Create a menu bar
     menu = tk.Menu(root)
     root.config(menu=menu)
     filemenu = tk.Menu(menu)
@@ -182,42 +199,54 @@ with elevated privileges in a safe way.
     helpmenu.add_separator()
     helpmenu.add_command(label='About', command=show_about)
 
+    # Create an entry for privileged access rights
     tk.Label(root, text="Security password:").pack()
     sudo_entry = tk.Entry(root, show="*")
     sudo_entry.pack(pady=PADY, padx=PADX)
 
+    # Create an entry for server user name
     tk.Label(root, text="Server user:").pack()
     user_entry = tk.Entry(root)
     user_entry.pack(pady=PADY, padx=PADX)
 
+    # Create an entry for server user password
     tk.Label(root, text="User password:").pack()
     password_entry = tk.Entry(root, show="*")
     password_entry.pack(pady=PADY, padx=PADX)
 
     # Create a label
-    drive_entry = tk.Label(root, text="Selected Drive: ")
+    drive_entry = tk.Label(root, text=SELECT_STR + DEFAULT_DRIVE)
     drive_entry.pack(pady=PADY, padx=PADX)
 
     # Create a Combobox widget
-    combo_box = ttk.Combobox(root, values=[
-        "Drive D",
-        "Drive E",
-        "Drive G",
-        "Drive H",
-        "Drive I",
-        "Unmount"
-    ], justify='center')
+    combo_box = ttk.Combobox(
+        root, values=[
+            "Drive D",
+            "Drive E",
+            "Drive G",
+            "Drive H",
+            "Drive I",
+            "Unmount"
+        ],
+        justify='center'
+    )
+    # Set the size of the Combobox
     combo_box.pack(pady=15, padx=20)
 
     # Set default value
-    combo_box.set("Drive G")
+    combo_box.set(DEFAULT_DRIVE)
 
     # Bind event to selection
     combo_box.bind("<<ComboboxSelected>>", select)
 
+    # Create a button to run the script
     tk.Button(root, text="Run", command=run_script).pack()
     
+    # Start the main event loop
     root.mainloop()
 
+
+# This allows the script to be imported as a module
+# without executing the main function
 if __name__ == "__main__":
     main()
